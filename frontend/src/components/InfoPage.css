@@ -1,0 +1,20 @@
+.info-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.info-page__back {
+  color: var(--color-teal);
+  font-size: 0.9rem;
+}
+
+.info-page h1 {
+  font-family: var(--font-display);
+  margin: 16px 0 12px;
+}
+
+.info-page__body {
+  color: var(--color-muted);
+  line-height: 1.7;
+}

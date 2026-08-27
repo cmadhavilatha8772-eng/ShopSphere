@@ -1,0 +1,21 @@
+.grid-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+
+.grid-page__title {
+  font-family: var(--font-display);
+  text-transform: capitalize;
+  margin: 0 0 20px;
+}
+
+.grid-page__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 18px;
+}
+
+.grid-page__empty {
+  color: var(--color-muted);
+}

@@ -1,0 +1,74 @@
+/*
+  ShopSphere design tokens
+  Direction: "night market" — a deep plum/indigo backdrop (evokes dusk-market
+  string lights) with a marigold accent for deals and a teal for trust/price
+  signals. Deliberately not the cream+terracotta or near-black+neon defaults.
+*/
+:root {
+  /* Color */
+  --color-ink: #201730;          /* primary text on light surfaces */
+  --color-plum: #2C1F42;         /* brand surface — header/nav */
+  --color-plum-dark: #1C1329;    /* deeper shade for hover/footer */
+  --color-paper: #FBF9F6;        /* page background */
+  --color-card: #FFFFFF;         /* card surface */
+  --color-marigold: #F2A93B;     /* accent — deals, CTAs */
+  --color-marigold-dark: #D98F1F;
+  --color-teal: #1F8A82;         /* price / trust signal */
+  --color-line: #E7E1D8;         /* hairline borders */
+  --color-muted: #746C82;        /* secondary text */
+  --color-danger: #C0432F;
+
+  /* Type */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Scale */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-card: 0 1px 3px rgba(32, 23, 48, 0.08), 0 1px 2px rgba(32, 23, 48, 0.06);
+  --shadow-hover: 0 8px 24px rgba(32, 23, 48, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
