@@ -1,105 +1,43 @@
-# ShopSphere — Full-Stack E-Commerce Marketplace
+# ShopSphere
 
-A full-stack e-commerce marketplace project inspired by the layout and shopping
-flow of large online marketplaces (search + category navigation, product
-grid, product detail, cart, and account auth) — built from scratch as a
-portfolio project with an original visual identity, brand, and codebase.
+ShopSphere is a frontend-only React e-commerce experience built with Vite. It includes a local product catalog, real local product images, search, category filtering, product details, cart, wishlist, demo authentication, checkout, and order history.
 
-**Not affiliated with Amazon or any other retailer.** All copy, images
-(sourced from Unsplash), and design tokens are original or freely licensed.
-
-## Stack
-
-**Backend** — Java 17, Spring Boot 3.3, Spring Security (JWT), Spring Data
-JPA, H2 (dev) / MySQL (prod profile), Maven.
-
-**Frontend** — React 18, Vite, React Router, Axios, plain CSS with a
-token-based design system (no UI framework).
-
-## Features
-
-- Product catalog with categories, search, and pagination (`/api/products`)
-- Product detail pages with pricing, ratings, and stock
-- JWT-based registration/login (`/api/auth/register`, `/api/auth/login`)
-- Authenticated cart: add / update quantity / remove (`/api/cart`)
-- Auto-seeded demo catalog (15 products across 5 categories) — no manual
-  data entry needed to try it out
-- Responsive layout, keyboard-focus visible, reduced-motion respected
-
-## Project structure
-
-```
-shopsphere/
-├── backend/    Spring Boot REST API
-│   └── src/main/java/com/shopsphere/
-│       ├── model/        JPA entities (Product, Category, User, CartItem)
-│       ├── repository/   Spring Data repositories
-│       ├── service/      Business logic
-│       ├── controller/   REST endpoints
-│       ├── security/     JWT filter + service
-│       ├── dto/          Request/response payloads
-│       └── config/       Security config, CORS, data seeder
-└── frontend/   React + Vite SPA
-    └── src/
-        ├── api/          Axios client + endpoint wrappers
-        ├── context/       Auth and Cart React contexts
-        ├── components/   Navbar, CategoryBar, ProductCard, Footer, etc.
-        └── pages/        Home, ProductDetail, Category, Search, Cart, Login, Register
-```
-
-## Running locally
-
-### Backend
-
-```bash
-cd backend
-mvn spring-boot:run
-```
-
-(Requires Maven 3.9+ and JDK 17+ installed locally.)
-
-Runs on `http://localhost:8080`. Uses an in-memory H2 database by default —
-seeded automatically on startup, no setup required. H2 console available at
-`/h2-console` (JDBC URL: `jdbc:h2:mem:shopsphere`).
-
-To use MySQL instead, set `DB_USERNAME` / `DB_PASSWORD` and run:
-
-```bash
-mvn spring-boot:run -Dspring-boot.run.profiles=mysql
-```
-
-### Frontend
+## Run locally
 
 ```bash
 cd frontend
 npm install
-npm run dev
+npm start
 ```
 
-Runs on `http://localhost:5173` and proxies `/api` requests to the backend
-on port 8080 (see `vite.config.js`).
+Open `http://localhost:5173/Amazon/`.
 
-## API overview
+The app does not require Java, Maven, Spring Boot, a database, or an API server. Product data and demo account data are stored in the frontend and browser `localStorage`.
 
-| Method | Endpoint                  | Auth | Description                    |
-|--------|---------------------------|------|---------------------------------|
-| GET    | `/api/products`           | No   | List products (supports `category`, `q`, pagination) |
-| GET    | `/api/products/{id}`      | No   | Get one product                |
-| GET    | `/api/categories`         | No   | List categories                |
-| POST   | `/api/auth/register`      | No   | Create account, returns JWT     |
-| POST   | `/api/auth/login`         | No   | Login, returns JWT              |
-| GET    | `/api/cart`               | Yes  | Get current user's cart         |
-| POST   | `/api/cart`               | Yes  | Add item to cart                |
-| PUT    | `/api/cart/{productId}`   | Yes  | Update item quantity             |
-| DELETE | `/api/cart/{productId}`   | Yes  | Remove item from cart            |
+## Production build
 
-## Roadmap ideas
+```bash
+cd frontend
+npm run build
+npm run preview
+```
 
-- Order placement and order history
-- Product reviews
-- Admin/seller dashboard for managing inventory
-- Payment gateway integration (Razorpay/Stripe sandbox)
+The Vite base path is `/Amazon/` locally and automatically changes to `/ShopSphere/` in GitHub Actions.
 
-## License
+## GitHub Pages
 
-MIT — feel free to fork and build on this for your own learning.
+Pushes to `main` build the frontend and publish `frontend/dist` to the `gh-pages` branch through [deploy-pages.yml](.github/workflows/deploy-pages.yml).
+
+After the first workflow run, set GitHub repository **Settings > Pages** to **Deploy from a branch**, select `gh-pages`, and choose `/(root)`.
+
+## Structure
+
+```text
+frontend/
+├── public/assets/products/  local product images
+└── src/
+    ├── data/products.js     local catalog
+    ├── components/          navigation and product UI
+    ├── context/             local cart and demo auth state
+    └── pages/               catalog, detail, account, and checkout views
+```
