@@ -2,14 +2,11 @@ package com.shopsphere.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.Data;
 
-@Getter
-@NoArgsConstructor
+@Data
 public class LoginRequest {
-    @Email
-    @NotBlank
+    @NotBlank @Email
     private String email;
 
     @NotBlank

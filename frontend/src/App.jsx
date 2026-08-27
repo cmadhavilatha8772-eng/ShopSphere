@@ -12,6 +12,9 @@ import SearchResults from './pages/SearchResults';
 import Cart from './pages/Cart';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Wishlist from './pages/Wishlist';
+import Checkout from './pages/Checkout';
+import Orders from './pages/Orders';
 
 const infoContent = {
   about: { title: 'About ShopSphere', body: 'ShopSphere is a demo full-stack marketplace built to showcase a Spring Boot + React e-commerce architecture: catalog browsing, authentication, and cart management end to end.' },
@@ -42,10 +45,16 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/product/:id" element={<ProductDetail />} />
             <Route path="/category/:slug" element={<CategoryPage />} />
+            <Route path="/products" element={<CategoryPage />} />
             <Route path="/search" element={<SearchResults />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/signin" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/signup" element={<Register />} />
+            <Route path="/wishlist" element={<Wishlist />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/orders" element={<Orders />} />
             {Object.keys(infoContent).map((slug) => (
               <Route key={slug} path={`/info/${slug}`} element={<InfoRoute slug={slug} />} />
             ))}

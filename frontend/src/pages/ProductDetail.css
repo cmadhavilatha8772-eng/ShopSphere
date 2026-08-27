@@ -18,8 +18,16 @@
 .product-detail__image img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
+
+.product-detail__thumbs { display: flex; gap: 8px; grid-column: 1; }
+.product-detail__thumbs button { width: 64px; height: 64px; border: 1px solid var(--color-line); background: #fff; padding: 4px; }
+.product-detail__thumbs img { width: 100%; height: 100%; object-fit: contain; }
+.product-detail__quantity { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.product-detail__quantity button, .product-detail__buy, .product-detail__wishlist { border: 1px solid var(--color-line); background: #fff; padding: 10px 16px; border-radius: var(--radius-md); }
+.product-detail__buy { margin-left: 8px; background: var(--color-teal); color: #fff; }
+.product-detail__wishlist { display: block; margin-top: 10px; }
 
 .product-detail__brand {
   color: var(--color-muted);
@@ -110,4 +118,5 @@
   .product-detail {
     grid-template-columns: 1fr;
   }
+  .product-detail__thumbs { grid-column: auto; }
 }

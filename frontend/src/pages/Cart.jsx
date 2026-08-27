@@ -3,7 +3,7 @@ import { useCart } from '../context/CartContext';
 import './Cart.css';
 
 export default function Cart() {
-  const { items, updateItem, removeItem, totalPrice, loading } = useCart();
+  const { items, updateItem, removeItem, clearCart, totalPrice, loading } = useCart();
 
   if (loading) return <p className="cart__status">Loading your cart…</p>;
 
@@ -29,17 +29,7 @@ export default function Cart() {
                 <p className="cart__item-name">{item.productName}</p>
                 <p className="cart__item-price">₹{Number(item.price).toLocaleString('en-IN')}</p>
                 <div className="cart__item-controls">
-                  <label>
-                    Qty:
-                    <select
-                      value={item.quantity}
-                      onChange={(e) => updateItem(item.productId, Number(e.target.value))}
-                    >
-                      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                        <option key={n} value={n}>{n}</option>
-                      ))}
-                    </select>
-                  </label>
+                  <label>Qty: <button type="button" onClick={() => updateItem(item.productId, item.quantity - 1)}>-</button> <span>{item.quantity}</span> <button type="button" onClick={() => updateItem(item.productId, item.quantity + 1)}>+</button></label>
                   <button onClick={() => removeItem(item.productId)}>Remove</button>
                 </div>
               </div>
@@ -62,7 +52,8 @@ export default function Cart() {
             <span>Total</span>
             <span>₹{Number(totalPrice).toLocaleString('en-IN')}</span>
           </div>
-          <button className="cart__checkout">Proceed to checkout</button>
+          <button className="cart__checkout" onClick={() => window.location.hash = '#/checkout'}>Proceed to checkout</button>
+          <button className="cart__clear" onClick={clearCart}>Clear cart</button>
           <p className="cart__demo-note">Demo project — checkout is not wired to a payment provider.</p>
         </aside>
       </div>

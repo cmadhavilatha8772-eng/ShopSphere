@@ -1,5 +1,4 @@
 import { createContext, useContext, useState, useCallback } from 'react';
-import { loginRequest, registerRequest } from '../api/authApi';
 
 const AuthContext = createContext(null);
 
@@ -9,31 +8,20 @@ export function AuthProvider({ children }) {
     return stored ? JSON.parse(stored) : null;
   });
 
-  const persist = (authResponse) => {
-    localStorage.setItem('shopsphere_token', authResponse.token);
-    const profile = {
-      fullName: authResponse.fullName,
-      email: authResponse.email,
-      role: authResponse.role,
-    };
+  const persist = (profile) => {
     localStorage.setItem('shopsphere_user', JSON.stringify(profile));
     setUser(profile);
   };
 
-  const login = useCallback(async (credentials) => {
-    const data = await loginRequest(credentials);
-    persist(data);
-    return data;
-  }, []);
+  const login = (credentials) => {
+    const saved = JSON.parse(localStorage.getItem('shopsphere_demo_user') || 'null');
+    if (!saved || saved.email !== credentials.email || saved.password !== credentials.password) throw new Error('Invalid email or password');
+    persist(saved); return saved;
+  };
 
-  const register = useCallback(async (details) => {
-    const data = await registerRequest(details);
-    persist(data);
-    return data;
-  }, []);
+  const register = (details) => { localStorage.setItem('shopsphere_demo_user', JSON.stringify(details)); persist(details); return details; };
 
   const logout = useCallback(() => {
-    localStorage.removeItem('shopsphere_token');
     localStorage.removeItem('shopsphere_user');
     setUser(null);
   }, []);

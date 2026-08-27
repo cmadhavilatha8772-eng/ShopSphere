@@ -1,11 +1,11 @@
 package com.shopsphere.dto;
 
 import lombok.AllArgsConstructor;
-import lombok.Getter;
+import lombok.Data;
 
 import java.math.BigDecimal;
 
-@Getter
+@Data
 @AllArgsConstructor
 public class CartItemResponse {
     private Long id;

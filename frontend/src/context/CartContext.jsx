@@ -1,52 +1,29 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import { fetchCart, addToCartRequest, updateCartItemRequest, removeCartItemRequest } from '../api/cartApi';
-import { useAuth } from './AuthContext';
+import { createContext, useContext, useState } from 'react';
+import { getProduct } from '../data/products';
 
 const CartContext = createContext(null);
 
 export function CartProvider({ children }) {
-  const { isAuthenticated } = useAuth();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(false);
-
-  const refresh = useCallback(async () => {
-    if (!isAuthenticated) {
-      setItems([]);
-      return;
-    }
-    setLoading(true);
-    try {
-      const data = await fetchCart();
-      setItems(data);
-    } finally {
-      setLoading(false);
-    }
-  }, [isAuthenticated]);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
-
-  const addItem = useCallback(async (productId, quantity = 1) => {
-    const data = await addToCartRequest(productId, quantity);
-    setItems(data);
-  }, []);
-
-  const updateItem = useCallback(async (productId, quantity) => {
-    const data = await updateCartItemRequest(productId, quantity);
-    setItems(data);
-  }, []);
-
-  const removeItem = useCallback(async (productId) => {
-    const data = await removeCartItemRequest(productId);
-    setItems(data);
-  }, []);
+  const [items, setItems] = useState(() => JSON.parse(localStorage.getItem('shopsphere_cart') || '[]'));
+  const persist = (nextItems) => { setItems(nextItems); localStorage.setItem('shopsphere_cart', JSON.stringify(nextItems)); };
+  const addItem = (productId, quantity = 1) => {
+    const product = getProduct(productId);
+    if (!product) return;
+    const existing = items.find((item) => item.productId === product.id);
+    const next = existing
+      ? items.map((item) => item.productId === product.id ? { ...item, quantity: item.quantity + quantity } : item)
+      : [...items, { id: product.id, productId: product.id, productName: product.title, imageUrl: product.image, price: product.price, quantity }];
+    persist(next);
+  };
+  const updateItem = (productId, quantity) => persist(quantity > 0 ? items.map((item) => item.productId === productId ? { ...item, quantity } : item) : items);
+  const removeItem = (productId) => persist(items.filter((item) => item.productId !== productId));
+  const clearCart = () => persist([]);
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
-  const totalPrice = items.reduce((sum, item) => sum + item.subtotal, 0);
+  const totalPrice = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   return (
-    <CartContext.Provider value={{ items, loading, addItem, updateItem, removeItem, refresh, totalItems, totalPrice }}>
+    <CartContext.Provider value={{ items: items.map((item) => ({ ...item, subtotal: item.price * item.quantity })), loading: false, addItem, updateItem, removeItem, clearCart, refresh: () => {}, totalItems, totalPrice }}>
       {children}
     </CartContext.Provider>
   );

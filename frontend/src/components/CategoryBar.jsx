@@ -1,23 +1,14 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchCategories } from '../api/productApi';
+import { categories } from '../data/products';
 import './CategoryBar.css';
 
 export default function CategoryBar() {
-  const [categories, setCategories] = useState([]);
-
-  useEffect(() => {
-    fetchCategories().then(setCategories).catch(() => setCategories([]));
-  }, []);
-
-  if (categories.length === 0) return null;
-
   return (
     <div className="category-bar">
       <div className="category-bar__inner">
-        {categories.map((cat) => (
-          <Link key={cat.id} to={`/category/${cat.slug}`} className="category-bar__item">
-            {cat.name}
+        {categories.map((category) => (
+          <Link key={category} to={`/category/${encodeURIComponent(category)}`} className="category-bar__item">
+            {category}
           </Link>
         ))}
       </div>

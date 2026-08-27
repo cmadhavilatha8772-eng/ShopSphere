@@ -36,7 +36,7 @@ export default function Navbar() {
         <nav className="navbar__actions">
           {isAuthenticated ? (
             <div className="navbar__account">
-              <span className="navbar__greeting">Hi, {user.fullName.split(' ')[0]}</span>
+              <span className="navbar__greeting">Hello, {user.fullName.split(' ')[0]}</span>
               <button className="navbar__link-btn" onClick={logout}>Sign out</button>
             </div>
           ) : (
@@ -49,6 +49,7 @@ export default function Navbar() {
             🛒 Cart
             {totalItems > 0 && <span className="navbar__cart-badge">{totalItems}</span>}
           </Link>
+          <Link to="/wishlist" className="navbar__cart">♡ Wishlist</Link>
         </nav>
       </div>
     </header>
