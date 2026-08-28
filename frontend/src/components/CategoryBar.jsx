@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
-import { categories } from '../data/products';
+import { useProducts } from '../context/ProductContext';
 import './CategoryBar.css';
 
 export default function CategoryBar() {
+  const { categories } = useProducts();
+
   return (
     <div className="category-bar">
       <div className="category-bar__inner">
