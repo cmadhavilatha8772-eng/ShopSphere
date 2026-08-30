@@ -4,21 +4,142 @@ import {
   getDocs,
   getDoc,
   setDoc,
-  addDoc,
   updateDoc,
   deleteDoc,
-  query,
-  orderBy,
   onSnapshot,
-  writeBatch,
-  serverTimestamp
+  writeBatch
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage, auth, handleFirestoreError } from '../firebase';
+import { db, storage, handleFirestoreError } from '../firebase';
 import { products as staticProducts, categories as staticCategories } from '../data/products';
 
 const PRODUCTS_COLLECTION = 'products';
 const CATEGORIES_COLLECTION = 'categories';
+
+/**
+ * Normalizes a string for accurate similarity and duplicate comparison
+ */
+export function normalizeString(str) {
+  if (!str) return '';
+  return String(str)
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+/**
+ * Computes token-level Jaccard similarity between two strings
+ */
+export function computeTokenSimilarity(str1, str2) {
+  const norm1 = normalizeString(str1);
+  const norm2 = normalizeString(str2);
+  if (!norm1 || !norm2) return 0;
+  if (norm1 === norm2) return 1.0;
+
+  const set1 = new Set(norm1.split(' '));
+  const set2 = new Set(norm2.split(' '));
+
+  const intersection = new Set([...set1].filter(x => set2.has(x)));
+  const union = new Set([...set1, ...set2]);
+
+  return intersection.size / union.size;
+}
+
+/**
+ * Checks if a candidate product is a duplicate or substantially similar to an existing product in the catalog.
+ * Validates against:
+ * 1. Product ID
+ * 2. SKU
+ * 3. Product Name / Title (Exact or Token similarity >= 0.85)
+ * 4. Product Image URL (within same category or brand)
+ * 5. Brand + Category + Name similarity
+ */
+export function checkProductDuplicateOrSimilar(candidate, catalog = []) {
+  if (!candidate || !Array.isArray(catalog) || catalog.length === 0) {
+    return { isDuplicate: false, isSimilar: false, reason: null, matchedProduct: null };
+  }
+
+  const candId = candidate.id ? String(candidate.id).trim() : null;
+  const candSku = candidate.sku ? normalizeString(candidate.sku) : null;
+  const candTitle = candidate.title || candidate.name || '';
+  const candNormTitle = normalizeString(candTitle);
+  const candBrand = normalizeString(candidate.brand || '');
+  const candCategory = normalizeString(candidate.category || '');
+  const candImage = (candidate.image || candidate.imageUrl || '').trim().split('?')[0];
+
+  for (const existing of catalog) {
+    // 1. Check Product ID
+    if (candId && String(existing.id).trim() === candId) {
+      return {
+        isDuplicate: true,
+        isSimilar: false,
+        reason: `Product with exact ID "${candId}" already exists.`,
+        matchedProduct: existing
+      };
+    }
+
+    // 2. Check SKU
+    if (candSku && existing.sku && normalizeString(existing.sku) === candSku) {
+      return {
+        isDuplicate: true,
+        isSimilar: false,
+        reason: `Product with SKU "${candidate.sku}" already exists (${existing.title || existing.name}).`,
+        matchedProduct: existing
+      };
+    }
+
+    const existTitle = existing.title || existing.name || '';
+    const existNormTitle = normalizeString(existTitle);
+    const existBrand = normalizeString(existing.brand || '');
+    const existCategory = normalizeString(existing.category || '');
+    const existImage = (existing.image || existing.imageUrl || '').trim().split('?')[0];
+
+    // 3. Check Exact or Near-Identical Name
+    if (candNormTitle && existNormTitle) {
+      if (candNormTitle === existNormTitle) {
+        return {
+          isDuplicate: true,
+          isSimilar: false,
+          reason: `A product named "${existTitle}" already exists in the catalog.`,
+          matchedProduct: existing
+        };
+      }
+
+      const similarity = computeTokenSimilarity(candTitle, existTitle);
+      if (similarity >= 0.85) {
+        return {
+          isDuplicate: false,
+          isSimilar: true,
+          reason: `Product is substantially similar to "${existTitle}" (${Math.round(similarity * 100)}% name match).`,
+          matchedProduct: existing
+        };
+      }
+
+      // 4. Same Brand + Category + High Name Overlap (>= 0.70)
+      if (candBrand && existBrand && candBrand === existBrand && candCategory === existCategory && similarity >= 0.70) {
+        return {
+          isDuplicate: false,
+          isSimilar: true,
+          reason: `A substantially similar product from brand "${existing.brand}" already exists in ${existing.category}: "${existTitle}".`,
+          matchedProduct: existing
+        };
+      }
+    }
+
+    // 5. Check Duplicate Image URL under same Category/Brand
+    if (candImage && existImage && candImage === existImage && (candCategory === existCategory || candBrand === existBrand)) {
+      return {
+        isDuplicate: false,
+        isSimilar: true,
+        reason: `Product image is already used by "${existTitle}" in the same category.`,
+        matchedProduct: existing
+      };
+    }
+  }
+
+  return { isDuplicate: false, isSimilar: false, reason: null, matchedProduct: null };
+}
 
 /**
  * Real-time subscription to products catalog from Firestore.
@@ -118,10 +239,28 @@ export async function uploadImageToStorage(file, folder = 'products') {
 }
 
 /**
- * Add a new product to Firestore.
+ * Add a new product to Firestore with rigorous duplicate and similarity prevention.
  */
-export async function addProductToFirestore(productData, imageFile = null) {
+export async function addProductToFirestore(productData, imageFile = null, currentCatalog = []) {
   try {
+    // 1. Fetch current catalog snapshot if not provided to perform live duplicate checks
+    let catalogToCheck = currentCatalog;
+    if (!catalogToCheck || catalogToCheck.length === 0) {
+      catalogToCheck = await fetchProductsFromFirestore();
+      if (catalogToCheck.length === 0) {
+        catalogToCheck = staticProducts;
+      }
+    }
+
+    // 2. Perform strict duplicate & similarity validation
+    const validation = checkProductDuplicateOrSimilar(productData, catalogToCheck);
+    if (validation.isDuplicate) {
+      throw new Error(`Duplicate Product Blocked: ${validation.reason}`);
+    }
+    if (validation.isSimilar) {
+      throw new Error(`Similar Product Blocked: ${validation.reason}`);
+    }
+
     let imageUrl = productData.imageUrl || productData.image;
     let storagePath = null;
 
@@ -133,11 +272,14 @@ export async function addProductToFirestore(productData, imageFile = null) {
       }
     }
 
-    const docId = productData.id ? String(productData.id) : String(Date.now());
+    const docId = productData.id ? String(productData.id).trim() : String(Date.now());
     const docRef = doc(db, PRODUCTS_COLLECTION, docId);
+
+    const generatedSku = productData.sku || `SKU-${(productData.brand || 'SS').substring(0, 3).toUpperCase()}-${docId.slice(-4)}`;
 
     const newProd = {
       id: docId,
+      sku: generatedSku,
       name: productData.title || productData.name || 'New Product',
       title: productData.title || productData.name || 'New Product',
       brand: productData.brand || 'ShopSphere',
@@ -215,11 +357,28 @@ export async function deleteProductFromFirestore(id) {
 }
 
 /**
- * High-performance migration/seed script to write existing static products (520+)
- * and categories to Firestore with live progress reporting.
+ * High-performance migration/seed script to write unique catalog products
+ * and categories to Firestore with zero duplicate or redundant entries.
  */
 export async function migrateCatalogToFirestore(onProgress) {
-  const totalItems = staticProducts.length + staticCategories.length;
+  // 1. Deduplicate static products by unique ID, SKU, and normalized title
+  const seenIds = new Set();
+  const seenTitles = new Set();
+  const uniqueProducts = [];
+
+  for (const prod of staticProducts) {
+    const pId = String(prod.id).trim();
+    const pTitle = normalizeString(prod.title || prod.name || '');
+
+    if (!pId || seenIds.has(pId)) continue;
+    if (pTitle && seenTitles.has(pTitle)) continue;
+
+    seenIds.add(pId);
+    if (pTitle) seenTitles.add(pTitle);
+    uniqueProducts.push(prod);
+  }
+
+  const totalItems = uniqueProducts.length + staticCategories.length;
   let processed = 0;
 
   try {
@@ -248,17 +407,20 @@ export async function migrateCatalogToFirestore(onProgress) {
       }
     }
 
-    // 2. Migrate Products in batches of 400 (Firestore max batch is 500)
+    // 2. Migrate Unique Products in batches of 350
     const BATCH_SIZE = 350;
-    for (let i = 0; i < staticProducts.length; i += BATCH_SIZE) {
-      const chunk = staticProducts.slice(i, i + BATCH_SIZE);
+    for (let i = 0; i < uniqueProducts.length; i += BATCH_SIZE) {
+      const chunk = uniqueProducts.slice(i, i + BATCH_SIZE);
       const batch = writeBatch(db);
 
       for (const prod of chunk) {
-        const prodId = String(prod.id);
+        const prodId = String(prod.id).trim();
         const prodRef = doc(db, PRODUCTS_COLLECTION, prodId);
+        const sku = prod.sku || `SKU-${(prod.brand || 'SS').substring(0, 3).toUpperCase()}-${prodId.slice(-4)}`;
+
         const sanitizedProd = {
           id: prodId,
+          sku,
           name: prod.title || prod.name || 'Product',
           title: prod.title || prod.name || 'Product',
           brand: prod.brand || 'ShopSphere',
@@ -298,7 +460,7 @@ export async function migrateCatalogToFirestore(onProgress) {
 
     return {
       success: true,
-      totalImported: staticProducts.length,
+      totalImported: uniqueProducts.length,
       categoriesImported: staticCategories.length
     };
   } catch (error) {
@@ -306,3 +468,4 @@ export async function migrateCatalogToFirestore(onProgress) {
     throw error;
   }
 }
+

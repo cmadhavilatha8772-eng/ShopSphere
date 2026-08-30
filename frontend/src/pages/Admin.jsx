@@ -6,7 +6,8 @@ import {
   addProductToFirestore,
   updateProductInFirestore,
   deleteProductFromFirestore,
-  migrateCatalogToFirestore
+  migrateCatalogToFirestore,
+  checkProductDuplicateOrSimilar
 } from '../services/productService';
 import {
   subscribeCategories,
@@ -96,6 +97,7 @@ export default function Admin() {
   // Form states
   const [productForm, setProductForm] = useState({
     title: '',
+    sku: '',
     brand: '',
     category: 'Electronics',
     price: '',
@@ -107,6 +109,9 @@ export default function Admin() {
   });
   const [productImageFile, setProductImageFile] = useState(null);
   const [isSavingProduct, setIsSavingProduct] = useState(false);
+
+  // Compute live duplicate / similarity check for Add Product form
+  const addProductValidation = checkProductDuplicateOrSimilar(productForm, products);
 
   const [categoryForm, setCategoryForm] = useState({
     name: '',
@@ -189,12 +194,18 @@ export default function Admin() {
   // Handle Product Add
   const handleCreateProduct = async (e) => {
     e.preventDefault();
+    if (addProductValidation.isDuplicate || addProductValidation.isSimilar) {
+      showNotification(addProductValidation.reason, 'error');
+      return;
+    }
+
     setIsSavingProduct(true);
     try {
       await addProductToFirestore(
         {
           title: productForm.title,
           name: productForm.title,
+          sku: productForm.sku,
           brand: productForm.brand || 'ShopSphere',
           category: productForm.category,
           price: Number(productForm.price),
@@ -205,7 +216,8 @@ export default function Admin() {
           image: productForm.image,
           imageUrl: productForm.image
         },
-        productImageFile
+        productImageFile,
+        products
       );
 
       showNotification(`Product "${productForm.title}" created in Firestore successfully!`);
@@ -213,6 +225,7 @@ export default function Admin() {
       setProductImageFile(null);
       setProductForm({
         title: '',
+        sku: '',
         brand: '',
         category: 'Electronics',
         price: '',
@@ -1152,6 +1165,16 @@ export default function Admin() {
                 </label>
 
                 <label>
+                  SKU (Unique Stock Keeping Unit)
+                  <input
+                    type="text"
+                    placeholder="e.g. SKU-APP-M3MAX"
+                    value={productForm.sku}
+                    onChange={(e) => setProductForm({ ...productForm, sku: e.target.value })}
+                  />
+                </label>
+
+                <label>
                   Category
                   <select
                     value={productForm.category}
@@ -1235,12 +1258,43 @@ export default function Admin() {
                 </label>
               </div>
 
+              {/* Real-time Duplicate / Similar Product Prevention Alert */}
+              {(addProductValidation.isDuplicate || addProductValidation.isSimilar) && (
+                <div style={{
+                  margin: '1rem 0',
+                  padding: '0.85rem 1.1rem',
+                  borderRadius: '10px',
+                  backgroundColor: addProductValidation.isDuplicate ? '#fef2f2' : '#fffbeb',
+                  border: `1px solid ${addProductValidation.isDuplicate ? '#f87171' : '#f59e0b'}`,
+                  color: addProductValidation.isDuplicate ? '#991b1b' : '#92400e',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '0.75rem',
+                  fontSize: '0.88rem',
+                  lineHeight: '1.4'
+                }}>
+                  <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: '2px', color: addProductValidation.isDuplicate ? '#dc2626' : '#d97706' }} />
+                  <div>
+                    <strong>{addProductValidation.isDuplicate ? 'Duplicate Product Blocked:' : 'Similar Product Warning:'}</strong>
+                    <div style={{ marginTop: '0.2rem' }}>{addProductValidation.reason}</div>
+                    <div style={{ marginTop: '0.35rem', fontSize: '0.8rem', opacity: 0.85 }}>
+                      ShopSphere requires every product to have unique title, SKU, brand, and imagery. Modify details to make it genuinely unique.
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="modal-actions">
                 <button type="button" className="btn-secondary" onClick={() => setShowAddProductModal(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn-primary" disabled={isSavingProduct}>
-                  {isSavingProduct ? 'Saving to Firestore…' : 'Save Product'}
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={isSavingProduct || addProductValidation.isDuplicate || addProductValidation.isSimilar}
+                  title={addProductValidation.isDuplicate || addProductValidation.isSimilar ? addProductValidation.reason : 'Save Product to Firestore'}
+                >
+                  {isSavingProduct ? 'Saving to Firestore…' : 'Save Unique Product'}
                 </button>
               </div>
             </form>

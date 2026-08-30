@@ -1,14 +1,8 @@
 import {
   collection,
   doc,
-  getDocs,
-  getDoc,
   setDoc,
   updateDoc,
-  deleteDoc,
-  query,
-  where,
-  orderBy,
   onSnapshot
 } from 'firebase/firestore';
 import { db, handleFirestoreError } from '../firebase';
