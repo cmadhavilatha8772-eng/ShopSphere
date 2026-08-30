@@ -1,8 +1,9 @@
 {
   "name": "ShopSphere",
-  "description": "A modern e-commerce storefront for fashion, electronics, lifestyle and home goods.",
+  "description": "ShopSphere is a modern online shopping platform where users can browse products, search categories, manage their cart and wishlist, and place orders.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
   ]
 }
+

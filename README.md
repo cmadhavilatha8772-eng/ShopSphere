@@ -1,43 +1,45 @@
-# ShopSphere
+# ShopSphere – Online Shopping
 
-ShopSphere is a frontend-only React e-commerce experience built with Vite. It includes a local product catalog, real local product images, search, category filtering, product details, cart, wishlist, demo authentication, checkout, and order history.
+ShopSphere is a modern online shopping platform where users can browse products, search categories, manage their cart and wishlist, and place orders.
 
-## Run locally
+## Features
+
+- **Storefront & Catalog**: 500+ unique, curated products across multiple categories (Electronics, Fashion, Home & Kitchen, Groceries, Beauty, Sports).
+- **Cart & Wishlist**: Real-time persistent cart and wishlist syncing.
+- **Firebase Authentication & Firestore**: Secure user profiles, admin product management with duplicate/similarity prevention, and live order tracking.
+- **Responsive PWA & Mobile Ready**: Fast Vite React client with PWA manifest and Android Capacitor integration (`com.shopsphere.app`).
+
+## Development
 
 ```bash
-cd frontend
 npm install
-npm start
+npm run dev
 ```
 
-Open `http://localhost:5173/Amazon/`.
+The dev server runs at `http://localhost:3000`.
 
-The app does not require Java, Maven, Spring Boot, a database, or an API server. Product data and demo account data are stored in the frontend and browser `localStorage`.
-
-## Production build
+## Production Build & Firebase Deployment
 
 ```bash
-cd frontend
+# 1. Build the production web bundle
 npm run build
-npm run preview
+
+# 2. Deploy to Firebase Hosting & Firestore rules
+firebase deploy --only hosting,firestore:rules
 ```
-
-The Vite base path is `/Amazon/` locally and automatically changes to `/ShopSphere/` in GitHub Actions.
-
-## GitHub Pages
-
-Pushes to `main` build the frontend and publish `frontend/dist` to the `gh-pages` branch through [deploy-pages.yml](.github/workflows/deploy-pages.yml).
-
-After the first workflow run, set GitHub repository **Settings > Pages** to **Deploy from a branch**, select `gh-pages`, and choose `/(root)`.
 
 ## Structure
 
 ```text
-frontend/
-├── public/assets/products/  local product images
-└── src/
-    ├── data/products.js     local catalog
-    ├── components/          navigation and product UI
-    ├── context/             local cart and demo auth state
-    └── pages/               catalog, detail, account, and checkout views
+├── frontend/
+│   ├── public/              assets and manifest.json
+│   ├── src/
+│   │   ├── components/      storefront UI, headers, modals
+│   │   ├── context/         auth, cart, wishlist, products state
+│   │   ├── pages/           Home, Catalog, ProductDetail, Cart, Admin
+│   │   └── services/        Firebase Firestore and auth services
+├── firestore.rules          Firestore security rules
+├── firebase.json            Firebase Hosting & services configuration
+└── capacitor.config.json    Android Capacitor configuration
 ```
+

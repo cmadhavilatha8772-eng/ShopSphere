@@ -1,0 +1,6 @@
+{
+  "appId": "com.shopsphere.app",
+  "appName": "ShopSphere",
+  "webDir": "../dist",
+  "bundledWebRuntime": false
+}
